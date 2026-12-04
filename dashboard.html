@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaGuard AI - Live Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        header { text-align: center; color: white; margin-bottom: 20px; }
+        header h1 { font-size: 42px; }
+        header p { color: rgba(255,255,255,0.8); margin-top: 5px; }
+        .status-bar {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: background 0.3s ease;
+        }
+        .status-bar.live { background: rgba(76, 175, 80, 0.3); }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease;
+        }
+        .card:hover { transform: translateY(-5px); }
+        .card-label { font-size: 12px; color: #999; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .card-value { font-size: 38px; font-weight: bold; color: #667eea; }
+        .card-unit { font-size: 13px; color: #999; margin-top: 5px; }
+        .alarm-active { color: #f44336 !important; }
+        .advice-section {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+        .advice-section h3 { margin-bottom: 15px; color: #333; }
+        .advice-content {
+            background: #e8f5e9;
+            border-left: 5px solid #4caf50;
+            padding: 15px;
+            border-radius: 8px;
+            color: #2e7d32;
+            line-height: 1.6;
+            font-size: 15px;
+            min-height: 50px;
+        }
+        .timestamp { font-size: 12px; color: #999; margin-top: 10px; text-align: right; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AquaGuard AI</h1>
+            <p>Live Offline Fish Pond Monitoring</p>
+        </header>
+
+        <div class="status-bar" id="statusBar">⏳ Connecting to system...</div>
+
+        <div class="dashboard">
+            <div class="card">
+                <div class="card-label">Temperature</div>
+                <div class="card-value" id="temp">--</div>
+                <div class="card-unit">°C</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Water Level</div>
+                <div class="card-value" id="level">--</div>
+                <div class="card-unit">cm</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Tank Fill</div>
+                <div class="card-value" id="percentage">--</div>
+                <div class="card-unit">%</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Dissolved O₂</div>
+                <div class="card-value" id="do">--</div>
+                <div class="card-unit">mg/L</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Pump</div>
+                <div class="card-value" id="pump" style="font-size: 24px;">--</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Alarm</div>
+                <div class="card-value" id="alarm" style="font-size: 20px;">--</div>
+            </div>
+        </div>
+
+        <div class="advice-section">
+            <h3>AI Recommendation</h3>
+            <div class="advice-content" id="advice">Waiting for data...</div>
+            <div class="timestamp" id="timestamp"></div>
+        </div>
+    </div>
+
+    <script>
+        async function updateDashboard() {
+            try {
+                const response = await fetch('aquaguard_data.json?t=' + new Date().getTime());
+                if (!response.ok) throw new Error('No data file yet');
+
+                const data = await response.json();
+
+                document.getElementById('temp').textContent = (data.temperature ?? '--');
+                document.getElementById('level').textContent = (data.waterLevel ?? '--');
+                document.getElementById('percentage').textContent = (data.percentage ?? '--');
+                document.getElementById('do').textContent = (data.dissolvedOxygen ?? '--');
+                document.getElementById('pump').textContent = data.pumpStatus ? '🟢 ON' : '⚪ OFF';
+
+                const alarmEl = document.getElementById('alarm');
+                alarmEl.textContent = data.alarm || 'NONE';
+                alarmEl.className = (data.alarm && data.alarm !== 'NONE') ? 'card-value alarm-active' : 'card-value';
+
+                document.getElementById('advice').textContent = data.advice || 'No advice yet';
+                document.getElementById('timestamp').textContent = 'Last updated: ' + (data.timestamp || '--');
+
+                const statusBar = document.getElementById('statusBar');
+                statusBar.textContent = 'Live - Connected to AquaGuard System';
+                statusBar.classList.add('live');
+
+            } catch (error) {
+                const statusBar = document.getElementById('statusBar');
+                statusBar.textContent = '⏳ Waiting for data... (make sure aquaguard_ai.py is running)';
+                statusBar.classList.remove('live');
+            }
+        }
+
+        // Refresh every 3 seconds
+        updateDashboard();
+        setInterval(updateDashboard, 3000);
+    </script>
+</body>
+</html>
